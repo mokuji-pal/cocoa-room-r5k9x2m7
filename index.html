@@ -1,0 +1,350 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>ここあの部屋</title>
+<link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#2a0410;font-family:"Hiragino Mincho ProN","Yu Mincho",serif;color:#fff}
+#stage{position:absolute;inset:0;overflow:hidden;touch-action:none}
+#zoom{position:absolute;inset:0;transform-origin:50% 45%}
+#zoom video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%}
+#vidOide,#vidChest{opacity:0;transition:opacity .3s ease;pointer-events:none}
+.ui{position:absolute;inset:0;pointer-events:none;transition:transform .45s ease,opacity .45s}
+.ui button{pointer-events:auto;font-family:inherit;cursor:pointer}
+body.touch .uiTop{transform:translateY(-130%);opacity:0}
+body.touch .uiBottom{transform:translateY(130%);opacity:0}
+.panel{background:linear-gradient(160deg,#a1123c,#6d0826 60%,#8d0f34);border:1.5px solid #e8b45a;box-shadow:inset 0 0 0 2px rgba(232,180,90,.35),0 3px 10px rgba(0,0,0,.35);clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 10px,100% calc(100% - 10px),calc(100% - 10px) 100%,10px 100%,0 calc(100% - 10px),0 10px);color:#ffe9c4}
+#datePanel{position:absolute;left:10px;top:calc(env(safe-area-inset-top) + 46px);padding:9px 16px 8px;text-align:center;min-width:196px}
+#datePanel .d{font-size:19px;letter-spacing:.04em}
+#datePanel .w{font-size:14px;margin-top:3px;color:#ffd9a0}
+.rightCol{position:absolute;right:10px;top:calc(env(safe-area-inset-top) + 46px);display:flex;flex-direction:column;gap:7px;align-items:flex-end}
+.pill{padding:6px 16px;font-size:16px;min-width:104px;text-align:center}
+.pill b{font-size:18px;color:#fff}
+#bubble{position:absolute;left:50%;transform:translateX(-50%);bottom:196px;background:rgba(255,244,238,.96);color:#8d0f34;border:1.5px solid #e8b45a;border-radius:999px;padding:9px 22px;font-size:16px;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.25)}
+#cta{position:absolute;left:0;right:0;bottom:118px;height:58px;font-size:27px;letter-spacing:.18em;color:#ffe9c4}
+#cta small{font-size:12px;letter-spacing:.3em;color:#f3c98a}
+#ticker{position:absolute;left:0;right:0;bottom:92px;height:26px;background:linear-gradient(90deg,#5a081c,#8d0f34,#5a081c);border-top:1px solid #e8b45a;border-bottom:1px solid #e8b45a;overflow:hidden;font-size:13px;line-height:26px;color:#ffe9c4}
+#ticker span{display:inline-block;white-space:nowrap;padding-left:100%;animation:tick 28s linear infinite}
+@keyframes tick{to{transform:translateX(-100%)}}
+#nav{position:absolute;left:0;right:0;bottom:0;height:92px;background:linear-gradient(180deg,#7a0a2c,#4d0519);display:flex;padding:6px 4px calc(env(safe-area-inset-bottom) + 4px)}
+#nav button{flex:1;background:none;border:none;color:#ffe9c4;font-size:15px;display:flex;flex-direction:column;align-items:center;gap:2px}
+#nav img{width:52px;height:52px;border-radius:50%;object-fit:cover;border:1.5px solid #e8b45a}
+#backBtn{position:absolute;left:14px;bottom:calc(env(safe-area-inset-bottom) + 18px);padding:10px 20px;font-size:16px;display:none;z-index:30}
+body.touch #backBtn{display:block}
+.sheet{position:absolute;inset:0;background:linear-gradient(180deg,#7a0a2c,#3d0416);z-index:40;overflow-y:auto;padding:calc(env(safe-area-inset-top) + 18px) 16px 40px;display:none;touch-action:pan-y}
+.sheet.open{display:block}
+.sheet h2{font-size:24px;letter-spacing:.15em;color:#ffe9c4;text-align:center;margin-bottom:14px}
+.sheet h3{color:#f3c98a;margin:18px 0 8px;font-size:17px}
+.closeBtn{display:block;margin:22px auto 0;padding:11px 34px;font-size:16px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{padding:18px 10px;text-align:center;font-size:18px}
+.tile small{display:block;font-size:13px;color:#f3c98a;margin-top:5px}
+.tile.done{opacity:.45}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row button{flex:1;padding:13px 6px;font-size:16px;min-width:70px}
+.card{background:rgba(255,244,238,.96);color:#5a1024;border:1.5px solid #e8b45a;border-radius:10px;padding:14px;margin-bottom:12px;font-size:15px;line-height:1.6}
+.card a{color:#a1123c}
+input,select{font-family:inherit;font-size:16px;padding:9px;border-radius:8px;border:1px solid #e8b45a;width:100%;margin:5px 0}
+.bar{height:18px;background:rgba(255,255,255,.2);border:1px solid #e8b45a;border-radius:999px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#ff7aa8,#e8b45a)}
+#toast{position:absolute;left:50%;top:22%;transform:translate(-50%,-50%);z-index:60;padding:14px 26px;font-size:18px;display:none;text-align:center}
+.cover{width:170px;display:block;margin:0 auto 12px;border:3px solid #e8b45a;border-radius:6px}
+.sheet h2::before,.sheet h2::after{content:"❀";color:#ff9dbd;font-size:17px;margin:0 12px;vertical-align:2px}
+/* 外食チケット（商品券風） */
+.voucher{position:relative;display:flex;background:linear-gradient(135deg,#fff9ee,#fdeedb 55%,#fff4e3);color:#7a1028;border:2px solid #c9a24b;border-radius:10px;box-shadow:inset 0 0 0 3px #fff9ee,inset 0 0 0 5px rgba(201,162,75,.5),0 4px 12px rgba(0,0,0,.35);margin-bottom:14px;overflow:hidden;min-height:120px}
+.voucher::before{content:"❀";position:absolute;right:64px;top:-26px;font-size:118px;color:rgba(244,150,185,.17);transform:rotate(18deg);pointer-events:none}
+.voucher::after{content:"❀";position:absolute;left:96px;bottom:-34px;font-size:76px;color:rgba(244,150,185,.13);transform:rotate(-14deg);pointer-events:none}
+.vMain{flex:1;display:flex;gap:11px;padding:12px 6px 10px 13px;align-items:center;position:relative;z-index:1;min-width:0}
+.vFood{width:102px;height:84px;object-fit:cover;border-radius:50%;border:2px solid #c9a24b;box-shadow:0 0 0 3px rgba(201,162,75,.35);flex:none;background:#fdeedb}
+.vName{font-size:23px;letter-spacing:.05em;font-weight:bold;white-space:nowrap}
+.vExp{font-size:13.5px;margin-top:8px;color:#8d4a3a;white-space:nowrap}
+.vNo{font-size:11px;color:#a07a4a;margin-top:6px;letter-spacing:.1em}
+.vStub{width:72px;flex:none;border-left:2.5px dashed #c9a24b;background:linear-gradient(180deg,rgba(255,200,218,.6),rgba(255,240,230,.35));display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:10px 5px 11px;position:relative;z-index:1}
+.vStub::before,.vStub::after{content:"";position:absolute;left:-12px;width:20px;height:20px;border-radius:50%;background:#5c0a24;border:2px solid #c9a24b}
+.vStub::before{top:-12px}.vStub::after{bottom:-12px}
+.vStubName{writing-mode:vertical-rl;font-size:18px;letter-spacing:.3em;font-weight:bold}
+.useBtn{background:linear-gradient(180deg,#ff829f,#d81f4e);color:#fff;border:1.5px solid #e8b45a;border-radius:999px;padding:6px 0;width:58px;font-size:15px;font-family:inherit;cursor:pointer;box-shadow:0 2px 6px rgba(160,10,50,.45)}
+.voucher.used{opacity:.6;filter:grayscale(.3)}
+.stamp{position:absolute;right:82px;top:16px;border:2.5px solid #c0392b;color:#c0392b;border-radius:6px;padding:2px 9px;transform:rotate(-10deg);font-weight:bold;background:rgba(255,255,255,.6);z-index:2;letter-spacing:.15em}
+.shopTile{position:relative;font-size:15.5px;padding:16px 4px}
+.coinIcon{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe9a8,#e8b45a 60%,#a97a24);color:#7a5410;font-size:16px;border:1.5px solid #8a6414;vertical-align:-8px;margin-right:4px}
+.histRow{background:rgba(255,244,238,.9);color:#5a1024;border:1px solid #e8b45a;border-radius:8px;padding:10px 13px;margin-bottom:9px;font-size:14.5px;line-height:1.55}
+/* 人生ミッション */
+.lifeTabs{display:flex;gap:15px;overflow-x:auto;padding:10px 8px 14px;scrollbar-width:none;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch}
+.lifeTabs::-webkit-scrollbar{display:none}
+.lifeTab{flex:none;background:none;border:none;color:#ffe9c4;display:flex;flex-direction:column;align-items:center;gap:7px;font-family:inherit;cursor:pointer;padding:2px}
+.lifeTab img{width:64px;height:64px;border-radius:50%;object-fit:cover;border:2.5px solid #c9a24b;background:#fff3e2}
+.lifeTab span{font-size:13.5px;padding:3px 13px;border-radius:999px;background:rgba(60,4,20,.55);border:1px solid rgba(232,180,90,.5);white-space:nowrap}
+.lifeTab.sel img{border-color:#ff8fb3;box-shadow:0 0 0 3px rgba(255,120,170,.55),0 0 18px 6px rgba(255,80,150,.75)}
+.lifeTab.sel span{background:linear-gradient(180deg,#ff829f,#d81f4e);color:#fff;border-color:#ffb3c8;box-shadow:0 0 14px rgba(255,80,150,.85)}
+.lifeCard{display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#fff9ee,#fdeedb);color:#6d1028;border:2px solid #c9a24b;border-radius:10px;box-shadow:inset 0 0 0 3px #fff9ee,inset 0 0 0 5px rgba(201,162,75,.45),0 3px 9px rgba(0,0,0,.3);padding:10px 12px;margin-bottom:12px;position:relative;overflow:hidden}
+.lifeCard::before{content:"❀";position:absolute;right:-8px;top:-24px;font-size:86px;color:rgba(244,150,185,.16);transform:rotate(16deg);pointer-events:none}
+.lifeCard img{width:76px;height:76px;border-radius:50%;object-fit:cover;border:2.5px solid #c9a24b;flex:none;position:relative;z-index:1}
+.lifeTxt{flex:1;font-size:16.5px;line-height:1.45;position:relative;z-index:1;min-width:0}
+.lifeTxt small{display:block;font-size:12.5px;color:#a05a44;margin-top:4px}
+.achieveBtn{background:linear-gradient(180deg,#ff829f,#d81f4e);color:#fff;border:1.5px solid #e8b45a;border-radius:999px;padding:9px 15px;font-size:15px;font-family:inherit;cursor:pointer;white-space:nowrap;box-shadow:0 2px 6px rgba(160,10,50,.45);position:relative;z-index:1}
+.doneBadge{border:2px solid #c0392b;color:#c0392b;border-radius:6px;padding:3px 9px;transform:rotate(-6deg);font-weight:bold;font-size:14px;white-space:nowrap;background:rgba(255,255,255,.55);position:relative;z-index:1}
+.lifeCard.done{opacity:.72}
+</style></head><body>
+<div id="stage"><div id="zoom">
+<video id="vidBreath" src="assets/breath.mp4" playsinline muted loop autoplay preload="auto" poster="assets/poster.webp"></video>
+<video id="vidOide" src="assets/oide.mp4" playsinline preload="auto"></video>
+<video id="vidChest" src="assets/chest.mp4" playsinline preload="auto"></video>
+</div></div>
+
+<div class="ui uiTop">
+ <button class="panel" id="datePanel"><div class="d" id="dateTxt">--</div><div class="w" id="weatherTxt">名古屋 天気</div></button>
+ <div class="rightCol">
+  <button class="panel pill" id="coinPill">🪙 <b id="coinNum">0</b></button>
+  <button class="panel pill" id="ticketPill">外食 <b id="ticketNum">4枚</b></button>
+  <button class="panel pill" id="soundBtn">♪ 音 <b id="soundTxt">ON</b></button>
+ </div>
+</div>
+<div class="ui uiBottom">
+ <div id="bubble">お疲れさま。ゆっくりしてね</div>
+ <button class="panel" id="cta">コイン収集 <small>COIN QUEST</small></button>
+ <div id="ticker"><span id="tickerTxt">ニュースを読み込んでいます…</span></div>
+ <nav id="nav">
+  <button data-page="weather"><img src="assets/icon-weather.png" alt="">天気</button>
+  <button data-page="news"><img src="assets/icon-news.png" alt="">ニュース</button>
+  <button data-page="gacha"><img src="assets/icon-gacha.png" alt="">ガチャ</button>
+  <button data-page="life"><img src="assets/icon-life.png" alt="">人生</button>
+  <button data-page="settings"><img src="assets/icon-settings.png" alt="">設定</button>
+ </nav>
+</div>
+<button class="panel" id="backBtn">← 戻る</button>
+<div class="panel" id="toast"></div>
+<div class="sheet" id="sheet"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const month=()=>today().slice(0,7);
+let S;
+try{S=JSON.parse(localStorage.getItem('cocoa-room-v2'))||null}catch(e){S=null}
+if(!S)S={coins:0,sound:true,days:{},meds:[{name:'朝の薬',time:'07:00'},{name:'夜の薬',time:'21:00'}],tickets:[],ticketMonth:'',shop:{},lifeDone:{},novelOwned:[],history:[]};
+function save(){try{localStorage.setItem('cocoa-room-v2',JSON.stringify(S))}catch(e){}}
+function day(){const t=today();if(!S.days[t])S.days[t]={water:0,waterBonus:false,medDone:{},once:{},cook:0,work:null};return S.days[t]}
+function grantTickets(){if(S.ticketMonth!==month()){S.ticketMonth=month();S.shop={};for(let i=0;i<4;i++)S.tickets.push({name:'自由外食券',got:today(),used:null,where:''});save()}}
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2200)}
+function addCoins(n,label){S.coins+=n;S.history.unshift({date:today(),n,label});save();renderHead();toast((n>0?'+':'')+n+' コイン　'+label)}
+function renderHead(){$('coinNum').textContent=S.coins;$('ticketNum').textContent=S.tickets.filter(t=>!t.used).length+'枚';$('soundTxt').textContent=S.sound?'ON':'OFF'}
+function renderDate(){const d=new Date(),wd='日月火水木金土'[d.getDay()];
+ $('dateTxt').textContent=(d.getMonth()+1)+'月'+d.getDate()+'日('+wd+') '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+ const h=d.getHours();
+ $('bubble').textContent=h<5?'夜更かしだね。無理しないでね':h<11?'おはよう。今日もゆっくりいこうね':h<17?'お疲れさま。ゆっくりしてね':h<22?'今日もよく頑張ったね':'そろそろ休もうね';}
+setInterval(renderDate,20000);
+
+/* weather */
+const PLACES=[['名古屋',35.18,136.91],['長久手',35.18,137.04],['豊田',35.08,137.16]];
+const WCODE={0:'快晴',1:'晴れ',2:'晴れ時々曇り',3:'曇り',45:'霧',48:'霧',51:'小雨',53:'雨',55:'雨',61:'雨',63:'雨',65:'大雨',71:'雪',73:'雪',75:'大雪',80:'にわか雨',81:'雨',82:'大雨',95:'雷雨'};
+let weatherCache=null;
+async function fetchWeather(){try{weatherCache=[];
+ for(const [name,la,lo] of PLACES){const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&current=temperature_2m,weather_code&hourly=temperature_2m,weather_code,precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FTokyo&forecast_days=7`);
+  weatherCache.push({name,data:await r.json()})}
+ const c=weatherCache[0].data.current;$('weatherTxt').textContent='名古屋 '+(WCODE[c.weather_code]||'')+' '+Math.round(c.temperature_2m)+'℃';
+}catch(e){$('weatherTxt').textContent='名古屋 天気'}}
+
+/* news */
+let newsItems=[];
+async function fetchNews(){try{const r=await fetch('news.json?t='+Date.now());const j=await r.json();newsItems=j.items||[];
+ $('tickerTxt').textContent=newsItems.map(i=>i.title).join('　／　')||'ニュースはありません';
+}catch(e){$('tickerTxt').textContent='ニュースを読み込めませんでした'}}
+
+/* video / touch / pinch */
+const vBreath=$('vidBreath'),vOide=$('vidOide'),vChest=$('vidChest');let mode='breath';
+function ensureBreath(){vBreath.muted=true;if(vBreath.paused)vBreath.play().catch(()=>{})}
+function toBreath(){mode='breath';[vOide,vChest].forEach(v=>{v.style.opacity=0;v.pause()});ensureBreath()}
+[vOide,vChest].forEach(v=>{v.addEventListener('ended',toBreath);
+ v.addEventListener('error',()=>{v.style.opacity=0},true)});
+function react(chest){mode=chest?'chest':'oide';ensureBreath();
+ $('bubble').textContent=chest?'もう、えっち…':'どうしたの？こっちおいで？';
+ const v=chest?vChest:vOide,other=chest?vOide:vChest;
+ other.style.opacity=0;other.pause();
+ try{v.currentTime=0}catch(e){}
+ v.muted=!S.sound;v.style.opacity=1;
+ v.play().catch(()=>{v.muted=true;v.play().catch(()=>{v.style.opacity=0})});}
+let scale=1,tx=0,ty=0;const pointers=new Map();let pinchDist=0,moved=false,downAt=0,downX=0,downY=0;
+const stage=$('stage'),zoom=$('zoom');
+function applyZoom(){scale=Math.min(3,Math.max(1,scale));if(scale===1){tx=0;ty=0}
+ tx=Math.max(-300*(scale-1),Math.min(300*(scale-1),tx));ty=Math.max(-500*(scale-1),Math.min(500*(scale-1),ty));
+ zoom.style.transform=`translate(${tx}px,${ty}px) scale(${scale})`}
+let warmed=false;
+stage.addEventListener('pointerdown',e=>{pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=false;downAt=Date.now();downX=e.clientX;downY=e.clientY;ensureBreath();
+ if(!warmed){warmed=true;[vOide,vChest].forEach(v=>{if(v.readyState<2)v.load()})}
+ if(pointers.size===2){const p=[...pointers.values()];pinchDist=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)}});
+stage.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;const prev=pointers.get(e.pointerId);
+ if(Math.hypot(e.clientX-downX,e.clientY-downY)>12)moved=true;
+ pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(pointers.size===2){const p=[...pointers.values()];const d=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);
+  if(pinchDist)scale*=d/pinchDist;pinchDist=d;moved=true;applyZoom()}
+ else if(scale>1){tx+=e.clientX-prev.x;ty+=e.clientY-prev.y;if(Math.abs(e.clientX-prev.x)+Math.abs(e.clientY-prev.y)>2)moved=true;applyZoom()}});
+function endPointer(e){const wasTap=pointers.size===1&&!moved&&Date.now()-downAt<700&&Math.hypot(e.clientX-downX,e.clientY-downY)<=16;
+ pointers.delete(e.pointerId);pinchDist=0;
+ if(wasTap){document.body.classList.add('touch');
+  const r=stage.getBoundingClientRect();
+  const ox=r.width*0.5,oy=r.height*0.45;
+  const cx=ox+((e.clientX-r.left)-ox-tx)/scale,cy=oy+((e.clientY-r.top)-oy-ty)/scale;
+  const x=cx/r.width,y=cy/r.height;
+  /* 胸の実位置（画面比 x0.45-0.65 / y0.51-0.57）に合わせ、少し広めに判定 */
+  react(x>0.40&&x<0.68&&y>0.47&&y<0.60);}}
+stage.addEventListener('pointerup',endPointer);stage.addEventListener('pointercancel',e=>pointers.delete(e.pointerId));
+$('backBtn').onclick=()=>{document.body.classList.remove('touch');renderDate()};
+$('soundBtn').onclick=()=>{S.sound=!S.sound;save();renderHead();vOide.muted=vChest.muted=!S.sound};
+
+/* sheets */
+const sheet=$('sheet');
+function openSheet(html){sheet.innerHTML=html+'<button class="panel closeBtn" onclick="closeSheet()">← 戻る</button>';sheet.classList.add('open');sheet.scrollTop=0}
+let navStack=[{page:'home',cat:null}],navIdx=0,currentCat=null,lastGacha=null;
+function renderPage(entry){const p=entry.page;
+ if(p==='home'){sheet.classList.remove('open');renderHead();return}
+ document.body.classList.remove('touch');
+ ({coin:coinPage,water:waterPage,med:medPage,weather:weatherPage,news:newsPage,ticket:ticketPage,
+   life:()=>lifePage(entry.cat),gacha:()=>gachaPage(lastGacha),settings:settingsPage}[p]||coinPage)()}
+function navigate(page,cat){const entry={page,cat:cat||null},cur=navStack[navIdx];
+ if(cur.page===page&&(cur.cat||null)===entry.cat){renderPage(entry);return}
+ navStack=navStack.slice(0,navIdx+1);navStack.push(entry);navIdx++;renderPage(entry)}
+function navBack(){if(navIdx>0){navIdx--;renderPage(navStack[navIdx])}}
+function navForward(){if(navIdx<navStack.length-1){navIdx++;renderPage(navStack[navIdx])}}
+function closeSheet(){navBack()}
+/* 左右スワイプで戻る／進む（右=戻る、左=進む） */
+let swipeStart=null,suppressClickUntil=0;
+document.addEventListener('pointerdown',e=>{
+ if(swipeStart){swipeStart=null;return} /* 2本目=ピンチ等なので中止 */
+ if(e.pointerType==='mouse'&&e.button!==0)return;
+ if(document.body.classList.contains('touch'))return; /* 絵タッチ反応モード中は無効 */
+ if(!sheet.classList.contains('open')&&scale>1.02)return; /* ズーム中のパンと競合させない */
+ if(e.target.closest&&e.target.closest('.lifeTabs,input,select,textarea,#ticker'))return;
+ swipeStart={x:e.clientX,y:e.clientY,t:Date.now(),id:e.pointerId};
+},true);
+document.addEventListener('pointerup',e=>{
+ if(!swipeStart||e.pointerId!==swipeStart.id)return;
+ const dx=e.clientX-swipeStart.x,dy=e.clientY-swipeStart.y,dt=Date.now()-swipeStart.t;
+ swipeStart=null;
+ if(dt>800||Math.abs(dx)<70||Math.abs(dx)<2.2*Math.abs(dy))return;
+ suppressClickUntil=Date.now()+400;
+ if(dx>0)navBack();else navForward();
+},true);
+document.addEventListener('pointercancel',()=>{swipeStart=null},true);
+document.addEventListener('click',e=>{
+ if(Date.now()<suppressClickUntil){e.preventDefault();e.stopPropagation()}
+},true);
+const ONCE=[['read','読書',3],['write','執筆',5],['shop','買い物',5],['laundry','洗濯',3]];
+function coinPage(){const d=day();
+ openSheet(`<h2>コイン収集</h2><div class="grid">
+ <button class="panel tile" onclick="navigate('water')">水<small>${d.water} / 2000 ml　詳細へ ›</small></button>
+ <button class="panel tile" onclick="navigate('med')">服薬<small>詳細へ ›</small></button>
+ ${ONCE.map(([k,n,c])=>`<button class="panel tile ${d.once[k]?'done':''}" onclick="doOnce('${k}','${n}',${c})">${n}<small>${d.once[k]?'クリア済み':'+'+c+' コイン'}</small></button>`).join('')}
+ <button class="panel tile" onclick="doCook()">料理（1品）<small>+2 コイン　今日 ${d.cook}品</small></button>
+ </div><h3>今日の出勤は……</h3><div class="row">
+ ${[['day','日勤',1],['nightIn','夜勤入',2],['nightOut','夜勤明',0],['off','休日',0]].map(([k,n,c])=>`<button class="panel ${d.work===k?'done':''}" onclick="doWork('${k}','${n}',${c})">${n}</button>`).join('')}
+ </div>${d.work?'<p style="text-align:center;margin-top:10px;color:#f3c98a">記録済み</p>':''}`)}
+function doOnce(k,n,c){const d=day();if(d.once[k])return;d.once[k]=true;addCoins(c,n);coinPage()}
+function doCook(){day().cook++;addCoins(2,'料理');coinPage()}
+function doWork(k,n,c){const d=day();if(d.work)return;d.work=k;if(c)addCoins(c,n);else{save();toast(n+'を記録しました')}coinPage()}
+function waterPage(){const d=day();
+ openSheet(`<h2>水</h2><div class="card">今日の水分　<b>${d.water} / 2000 ml</b>
+ <div class="bar"><i style="width:${Math.min(100,d.water/20)}%"></i></div>
+ 500mlごとに +3コイン／2000ml達成で +20コイン</div>
+ <div class="row"><button class="panel" onclick="addWater(200)">+200ml</button>
+ <button class="panel" onclick="addWater(500)">+500ml</button>
+ <button class="panel" onclick="addWater(720)">水筒 720ml</button></div>`)}
+function addWater(ml){const d=day(),before=d.water;d.water+=ml;
+ const gained=(Math.floor(d.water/500)-Math.floor(before/500))*3;
+ if(gained>0)addCoins(gained,'水分');
+ if(d.water>=2000&&!d.waterBonus){d.waterBonus=true;addCoins(20,'2000ml達成')}
+ save();waterPage()}
+function medPage(){const d=day();
+ openSheet(`<h2>服薬</h2>${S.meds.map((m,i)=>`<div class="card"><b>${m.name}</b>　${m.time}
+ <button class="panel" style="float:right;padding:7px 16px;${d.medDone[i]?'opacity:.45':''}" onclick="doMed(${i})">${d.medDone[i]?'済み':'飲んだ +2'}</button>
+ <div style="clear:both"></div></div>`).join('')}
+ <h3>薬を追加</h3><input id="medName" placeholder="薬の名前"><input id="medTime" type="time" value="12:00">
+ <button class="panel closeBtn" onclick="addMed()">＋ 薬を追加する</button>`)}
+function doMed(i){const d=day();if(d.medDone[i])return;d.medDone[i]=true;addCoins(2,'服薬');medPage()}
+function addMed(){const n=$('medName').value.trim();if(!n)return;S.meds.push({name:n,time:$('medTime').value});save();medPage()}
+function weatherPage(){if(!weatherCache){openSheet('<h2>天気</h2><div class="card">読み込んでいます…</div>');fetchWeather().then(weatherPage);return}
+ openSheet('<h2>天気</h2>'+weatherCache.map(({name,data})=>{
+  const now=new Date().getHours();let hours='';
+  for(let i=now;i<now+24&&i<data.hourly.time.length;i+=3)hours+=`<div>${data.hourly.time[i].slice(11,16)}　${WCODE[data.hourly.weather_code[i]]||''}　${Math.round(data.hourly.temperature_2m[i])}℃　降水${data.hourly.precipitation_probability[i]??'-'}%</div>`;
+  let days='';for(let i=0;i<7;i++)days+=`<div>${data.daily.time[i].slice(5).replace('-','/')}　${WCODE[data.daily.weather_code[i]]||''}　${Math.round(data.daily.temperature_2m_max[i])}℃ / ${Math.round(data.daily.temperature_2m_min[i])}℃　降水${data.daily.precipitation_probability_max[i]??'-'}%</div>`;
+  return `<div class="card"><b>${name}</b>　現在 ${WCODE[data.current.weather_code]||''} ${Math.round(data.current.temperature_2m)}℃<hr>${hours}<hr>${days}</div>`}).join(''))}
+function newsPage(){openSheet('<h2>ニュース</h2>'+(newsItems.length?newsItems.map(i=>`<div class="card"><a href="${i.link}" target="_blank" rel="noopener">${i.title}</a><br><small>${i.source||''}　${i.publishedAt||''}</small></div>`).join(''):'<div class="card">ニュースを読み込めませんでした</div>'))}
+const FOODS=['assets/food-ramen.webp','assets/food-steak.webp','assets/food-curry.webp','assets/food-gyudon.webp'];
+function ticketExpiry(t){const a=t.got.split('-'),y=+a[0],m=+a[1];
+ return y+'年'+m+'月'+new Date(y,m,0).getDate()+'日まで'}
+function voucherHtml(t,i){const sweet=t.name.indexOf('スイーツ')>=0;
+ const img=sweet?'assets/food-sweets.webp':FOODS[i%4];
+ return `<div class="voucher ${t.used?'used':''}">
+  ${t.used?'<div class="stamp">使用済</div>':''}
+  <div class="vMain"><img class="vFood" src="${img}" alt="">
+   <div><div class="vName">${t.name}</div>
+   <div class="vExp">📅 ${ticketExpiry(t)}</div>
+   <div class="vNo">No. ${String(i+1).padStart(4,'0')}</div></div></div>
+  <div class="vStub"><div class="vStubName">${sweet?'スイーツ券':'外食券'}</div>
+  ${t.used?'':`<button class="useBtn" onclick="useTicket(${i})">使う</button>`}</div></div>`}
+function ticketPage(){const shop=S.shop;
+ const unused=S.tickets.map((t,i)=>[t,i]).filter(([t])=>!t.used);
+ const used=S.tickets.map((t,i)=>[t,i]).filter(([t])=>t.used);
+ openSheet(`<h2>外食チケット</h2>
+ ${unused.map(([t,i])=>voucherHtml(t,i)).join('')||'<div class="card">使えるチケットはありません</div>'}
+ <h3>コインで引き換え（今月の在庫）</h3><div class="grid">
+ <button class="panel tile shopTile" onclick="buyTicket('自由外食券',200,'eat',2)"><span class="coinIcon">★</span>追加外食チケット<small>200コイン　残り ${2-(shop.eat||0)}枚</small></button>
+ <button class="panel tile shopTile" onclick="buyTicket('コンビニスイーツ券',100,'sweet',3)"><span class="coinIcon">★</span>コンビニスイーツ券<small>100コイン　残り ${3-(shop.sweet||0)}枚</small></button>
+ </div>
+ ${used.length?'<h3>使用履歴</h3>'+used.map(([t])=>`<div class="histRow"><b>${t.name}</b>　${t.used} 使用${t.where?'　'+t.where:''}</div>`).join(''):''}`)}
+function useTicket(i){if(!confirm('使用しますか？'))return;const where=prompt('どこで使いましたか？（空欄でも可）','')||'';
+ S.tickets[i].used=today();S.tickets[i].where=where;save();ticketPage()}
+function buyTicket(name,cost,key,limit){if((S.shop[key]||0)>=limit)return toast('今月の上限です');
+ if(S.coins<cost)return toast('コインが足りません');S.coins-=cost;S.shop[key]=(S.shop[key]||0)+1;
+ S.tickets.push({name,got:today(),used:null,where:''});save();renderHead();toast(name+'を引き換えました');ticketPage()}
+let lifeData=null,novelData=null;
+const LIFE_IMG={'食文化':'assets/life-food-0.webp','芸術':'assets/life-art.webp','歴史':'assets/life-history.webp',
+'建築':'assets/life-architecture.webp','伝統工芸':'assets/life-craft.webp','音楽':'assets/life-music.webp',
+'演劇':'assets/life-theatre.webp','社会見学':'assets/life-study.webp','ものづくり':'assets/life-making.webp',
+'国内旅行':'assets/life-travel.webp'};
+async function lifePage(cat){if(!lifeData){try{lifeData=await(await fetch('life.json')).json()}catch(e){lifeData={}}}
+ const cats=Object.keys(lifeData);if(!cats.length){openSheet('<h2>人生ミッション</h2><div class="card">読み込めませんでした</div>');return}
+ cat=cat&&lifeData[cat]?cat:cats[0];currentCat=cat;
+ const tabs=cats.map(c=>`<button class="lifeTab ${c===cat?'sel':''}" onclick="navigate('life','${c}')">
+  <img src="${LIFE_IMG[c]||LIFE_IMG['食文化']}" alt=""><span>${c}</span></button>`).join('');
+ const cards=lifeData[cat].map((name,i)=>{const id=cat+':'+i,done=S.lifeDone[id];
+  const img=(cat==='食文化'&&i<6)?'assets/life-food-'+i+'.webp':(LIFE_IMG[cat]||LIFE_IMG['食文化']);
+  return `<div class="lifeCard ${done?'done':''}"><img src="${img}" alt="">
+   <div class="lifeTxt">${name}${done?`<small>達成 ${done}</small>`:''}</div>
+   ${done?'<div class="doneBadge">達成済</div>':`<button class="achieveBtn" onclick="doLife('${id}')">達成 +150</button>`}</div>`}).join('');
+ openSheet(`<h2>人生ミッション</h2><div class="lifeTabs" id="lifeTabs">${tabs}</div>${cards}`);
+ const tabsEl=$('lifeTabs'),sel=tabsEl&&tabsEl.querySelector('.lifeTab.sel');
+ if(tabsEl&&sel)tabsEl.scrollLeft=Math.max(0,sel.offsetLeft-tabsEl.clientWidth/2+sel.clientWidth/2);}
+function doLife(id){S.lifeDone[id]=today();addCoins(150,'人生ミッション達成');lifePage(currentCat)}
+async function gachaPage(result){if(!novelData){try{novelData=await(await fetch('novel.json')).json()}catch(e){novelData=[]}}
+ const rest=novelData.filter(b=>!S.novelOwned.includes(b.title));
+ openSheet(`<h2>小説ガチャ</h2>
+ ${result?`<div class="card" style="text-align:center"><img class="cover" src="${result.coverUrl}" alt="">
+ <b style="font-size:19px">${result.title}</b><br><a href="${result.wikiUrl}" target="_blank" rel="noopener">${result.author}</a><br>
+ <small>${result.award}</small><p style="text-align:left;margin-top:8px">${result.synopsis}</p>
+ <a href="${result.amazonUrl}" target="_blank" rel="noopener">Amazon Kindle版を見る</a></div>`:''}
+ <div class="card">30コインで1冊紹介します。残り ${rest.length} 冊</div>
+ <button class="panel closeBtn" onclick="drawNovel()">ガチャを引く（30コイン）</button>
+ <h3>引いた本</h3>${S.novelOwned.map(t=>`<div class="card">${t}</div>`).join('')||'<div class="card">まだありません</div>'}`)}
+function drawNovel(){const rest=novelData.filter(b=>!S.novelOwned.includes(b.title));
+ if(!rest.length)return toast('全部引き終わりました');if(S.coins<30)return toast('コインが足りません');
+ S.coins-=30;const b=rest[Math.floor(Math.random()*rest.length)];S.novelOwned.push(b.title);save();renderHead();lastGacha=b;gachaPage(b)}
+function settingsPage(){openSheet(`<h2>設定</h2>
+ <div class="card">音　<button class="panel" style="padding:7px 18px" onclick="toggleSound()">${S.sound?'ON':'OFF'}</button></div>
+ <div class="card">コイン履歴<br>${S.history.slice(0,20).map(h=>`${h.date}　${h.n>0?'+':''}${h.n}　${h.label}`).join('<br>')||'まだありません'}</div>
+ <button class="panel closeBtn" onclick="exportData()">データを書き出す（JSON）</button>
+ <h3>データを読み込む</h3><input type="file" id="importFile" accept=".json,application/json" onchange="importData(event)">`)}
+function toggleSound(){S.sound=!S.sound;save();renderHead();vOide.muted=vChest.muted=!S.sound;settingsPage()}
+function exportData(){const blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='cocoa-room-data.json';a.click()}
+function importData(e){const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{const j=JSON.parse(t);
+ if(j.days&&j.tickets){S=j}else{S.coins=j.coins??S.coins;if(j.lifeDone)S.lifeDone=j.lifeDone;toast('旧データからコイン等を引き継ぎました')}
+ save();grantTickets();renderHead();toast('読み込みました');settingsPage()}catch(err){toast('読み込めませんでした')}})}
+$('cta').onclick=()=>navigate('coin');$('coinPill').onclick=()=>navigate('coin');
+$('ticketPill').onclick=()=>navigate('ticket');$('datePanel').onclick=()=>navigate('weather');
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{
+ if(b.dataset.page==='gacha')lastGacha=null;navigate(b.dataset.page)});
+grantTickets();day();save();renderHead();renderDate();fetchWeather();fetchNews();ensureBreath();
+let lastDay=today();setInterval(()=>{if(today()!==lastDay){lastDay=today();grantTickets();day();save();renderHead();renderDate();fetchNews()}},30000);
+</script></body></html>
